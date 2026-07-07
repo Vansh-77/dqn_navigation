@@ -1,0 +1,100 @@
+import pygame
+from constants import *
+from environment import gridWorld
+import random
+import numpy as np
+
+pygame.init()
+
+screen = pygame.display.set_mode((WIDTH,HEIGHT))
+pygame.display.set_caption("GridWorld")
+
+env = gridWorld()
+grid = env.reset()
+
+clock = pygame.time.Clock()
+running = True
+done = False
+reward = None
+actions = ["UP","DOWN","RIGHT","LEFT"]
+step = 0
+episode = 1
+state = env.agent
+action_delay = 200
+last_action = pygame.time.get_ticks()
+while running:
+    for event in pygame.event.get():
+        if event.type == pygame.QUIT:
+            running = False
+        # if event.type == pygame.KEYDOWN:
+        #     if event.key == pygame.K_UP:
+        #         action = "UP"
+        #     elif event.key == pygame.K_DOWN:
+        #         action = "DOWN"
+        #     elif event.key == pygame.K_RIGHT:
+        #         action = "RIGHT"
+        #     elif event.key == pygame.K_LEFT:
+        #         action = "LEFT"
+
+        #     if action is not None:
+        #         state, reward, done = env.step(action)
+        #         step+=1
+        #         print(f"\nreward: {reward}\n",f"Episode: {episode}\n",f"Step: {step}\n",f"state: {state}")
+        #         grid = env.grid
+                
+        #     if done == True and reward==100:
+        #         print("goal reached")
+        #         episode +=1
+        #         step = 0
+        #         grid = env.reset()
+        #     elif done == True and reward==-100:
+        #         print("Obstacle")
+        #         episode +=1
+        #         step = 0
+        #         grid = env.reset()
+    current_time = pygame.time.get_ticks()
+    if current_time-last_action > action_delay:
+        
+        action = random.choice(actions)
+        if action is not None:
+                state, reward, done = env.step(action)
+                step+=1
+                print(f"\nreward: {reward}\n",f"Episode: {episode}\n",f"Step: {step}\n",f"state: {state}")
+                grid = env.grid
+                
+        if done == True and reward==100:
+                print("goal reached")
+                episode +=1
+                step = 0
+                grid = env.reset()
+        elif done == True and reward==-100:
+                print("Obstacle")
+                episode +=1
+                step = 0
+                grid = env.reset()
+        last_action = current_time
+                 
+    screen.fill((30,30,30))
+    for row in range(ROWS):
+        for col in range(COLS):
+            if grid[row][col] == "X":
+                color = (255 ,20 , 20)
+            elif grid[row][col] == ".":
+                color = (20 ,20 , 20)
+            elif grid[row][col] == "A":
+                color = (255 ,255 , 255)
+            elif grid[row][col] == "G":
+                color = (20, 20, 255)
+            else:
+                color = (255,255,255)
+            pygame.draw.rect(screen , color, (col*CELL_SIZE,row*CELL_SIZE,CELL_SIZE,CELL_SIZE))
+            pygame.draw.rect(screen , (0,0,0), (col*CELL_SIZE,row*CELL_SIZE,CELL_SIZE,CELL_SIZE),2)
+        
+    pygame.display.flip()
+    
+    clock.tick(60)
+    
+pygame.quit()
+
+    
+    
