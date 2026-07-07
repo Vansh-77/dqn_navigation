@@ -3,6 +3,8 @@ from constants import *
 from environment import gridWorld
 import random
 import numpy as np
+from plot import TrainingLogger
+
 
 pygame.init()
 
@@ -11,6 +13,7 @@ pygame.display.set_caption("GridWorld")
 
 env = gridWorld()
 grid = env.reset()
+logger = TrainingLogger()
 
 Q = np.zeros((ROWS,COLS,4))
 
@@ -22,11 +25,12 @@ clock = pygame.time.Clock()
 running = True
 done = False
 reward = None
+total_reward = 0
 actions = ["UP","DOWN","RIGHT","LEFT"]
 step = 0
 episode = 1
 state = env.agent
-action_delay = 200
+action_delay = 60
 last_action = pygame.time.get_ticks()
 while running:
     for event in pygame.event.get():
@@ -70,11 +74,15 @@ while running:
                     reward + gamma * np.max(Q[next_state[0],next_state[1]]) - Q[state[0],state[1],action]
                 )
                 state = next_state
+                total_reward += reward
                 step+=1
                 print(f"\nreward: {reward}\n",f"Episode: {episode}\n",f"Step: {step}\n",f"state: {state}")
                 grid = env.grid
                 
+                
         if done == True and reward==100:
+                logger.log(episode, step, total_reward)
+                total_reward = 0
                 print("goal reached")
                 episode +=1
                 epsilon *= 0.995
@@ -82,6 +90,8 @@ while running:
                 step = 0
                 grid = env.reset()
         elif done == True and reward==-100:
+                logger.log(episode, step, total_reward)
+                total_reward = 0
                 print("Obstacle")
                 episode +=1
                 epsilon *= 0.995
@@ -111,6 +121,6 @@ while running:
     clock.tick(60)
     
 pygame.quit()
-
+logger.plot()
     
     
