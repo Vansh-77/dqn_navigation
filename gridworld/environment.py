@@ -7,7 +7,8 @@ class gridWorld():
         self.agent = [0,0]
         self.goal = [ROWS-1 , COLS-1]
         self.actions = ["UP","DOWN","RIGHT","LEFT"]
-        self.grid = self.generate_grid()
+        # self.grid = self.generate_grid()
+        self.grid = [row[:] for row in GRID]
         
     def step(self , action):
         try:
@@ -39,7 +40,8 @@ class gridWorld():
         return tuple(self.agent) , reward , done
     
     def reset(self):
-        self.grid = self.generate_grid()
+        # self.grid = self.generate_grid()
+        self.grid = [row[:] for row in GRID]
         self.agent = [0,0]
         return self.grid
     

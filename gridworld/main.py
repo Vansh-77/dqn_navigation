@@ -12,6 +12,12 @@ pygame.display.set_caption("GridWorld")
 env = gridWorld()
 grid = env.reset()
 
+Q = np.zeros((ROWS,COLS,4))
+
+epsilon = 0.1
+alpha = 0.1
+gamma = 0.99
+
 clock = pygame.time.Clock()
 running = True
 done = False
@@ -54,10 +60,16 @@ while running:
         #         grid = env.reset()
     current_time = pygame.time.get_ticks()
     if current_time-last_action > action_delay:
-        
-        action = random.choice(actions)
+        if random.random() < epsilon:
+            action = random.randint(0,3)
+        else:
+            action = np.argmax(Q[state[0],state[1]])
         if action is not None:
-                state, reward, done = env.step(action)
+                next_state, reward, done = env.step(actions[action])
+                Q[state[0],state[1],action] += alpha*(
+                    reward + gamma * np.max(Q[next_state[0],next_state[1]]) - Q[state[0],state[1],action]
+                )
+                state = next_state
                 step+=1
                 print(f"\nreward: {reward}\n",f"Episode: {episode}\n",f"Step: {step}\n",f"state: {state}")
                 grid = env.grid
@@ -65,11 +77,15 @@ while running:
         if done == True and reward==100:
                 print("goal reached")
                 episode +=1
+                epsilon *= 0.995
+                epsilon = max(0.05, epsilon)
                 step = 0
                 grid = env.reset()
         elif done == True and reward==-100:
                 print("Obstacle")
                 episode +=1
+                epsilon *= 0.995
+                epsilon = max(0.05, epsilon)
                 step = 0
                 grid = env.reset()
         last_action = current_time
