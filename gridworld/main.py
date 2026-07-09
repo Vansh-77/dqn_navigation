@@ -4,7 +4,11 @@ from environment import gridWorld
 import random
 import numpy as np
 from plot import TrainingLogger
-
+from dqn import DQN
+import torch
+import torch.nn as nn
+from utils import *
+from replay import ReplayBuffer
 
 pygame.init()
 
@@ -14,12 +18,16 @@ pygame.display.set_caption("GridWorld")
 env = gridWorld()
 grid = env.reset()
 logger = TrainingLogger()
+buffer = ReplayBuffer(10000)
 
-Q = np.zeros((ROWS,COLS,4))
+# Q = np.zeros((ROWS,COLS,4))
 
-epsilon = 0.1
+epsilon = 1
 alpha = 0.1
 gamma = 0.99
+
+dqn = DQN()
+optimizer = torch.optim.Adam(dqn.parameters(),lr=0.001)
 
 clock = pygame.time.Clock()
 running = True
@@ -29,13 +37,18 @@ total_reward = 0
 actions = ["UP","DOWN","RIGHT","LEFT"]
 step = 0
 episode = 1
-state = env.agent
+MAX_STEP = 50
+# state = env.agent
+state = enc_flatten(env.grid)
 action_delay = 60
 last_action = pygame.time.get_ticks()
 while running:
     for event in pygame.event.get():
         if event.type == pygame.QUIT:
             running = False
+            
+#------------------------------TELE-OP---------------------------------------
+
         # if event.type == pygame.KEYDOWN:
         #     if event.key == pygame.K_UP:
         #         action = "UP"
@@ -62,44 +75,131 @@ while running:
         #         episode +=1
         #         step = 0
         #         grid = env.reset()
+        
+#-------------------------------- Q-LEARNING ---------------------------------
+    
+    # current_time = pygame.time.get_ticks()
+    # if current_time-last_action > action_delay:
+    #     if random.random() < epsilon:
+    #         action = random.randint(0,3)
+    #     else:
+    #         action = np.argmax(Q[state[0],state[1]])
+    #     if action is not None:
+    #             next_state, reward, done = env.step(actions[action])
+    #             Q[state[0],state[1],action] += alpha*(
+    #                 reward + gamma * np.max(Q[next_state[0],next_state[1]]) - Q[state[0],state[1],action]
+    #             )
+    #             state = next_state
+    #             total_reward += reward
+    #             step+=1
+    #             print(f"\nreward: {reward}\n",f"Episode: {episode}\n",f"Step: {step}\n",f"state: {state}")
+    #             grid = env.grid
+                
+                
+    #     if done == True and reward==100:
+    #             logger.log(episode, step, total_reward)
+    #             total_reward = 0
+    #             print("goal reached")
+    #             episode +=1
+    #             epsilon *= 0.995
+    #             epsilon = max(0.05, epsilon)
+    #             step = 0
+    #             grid = env.reset()
+    #     elif done == True and reward==-100:
+    #             # logger.log(episode, step, total_reward)
+    #             total_reward = 0
+    #             print("Obstacle")
+    #             episode +=1
+    #             epsilon *= 0.995
+    #             epsilon = max(0.05, epsilon)
+    #             step = 0
+    #             grid = env.reset()
+    #     last_action = current_time
+    
+#---------------------------------DQN NAVIGATION-----------------------------
+
     current_time = pygame.time.get_ticks()
     if current_time-last_action > action_delay:
         if random.random() < epsilon:
-            action = random.randint(0,3)
+            action = random.randint(0,3)    
         else:
-            action = np.argmax(Q[state[0],state[1]])
+            with torch.no_grad():
+                output = dqn(state)
+                _ , action = torch.max(output,0)
+                action = int(action.item())
+            
         if action is not None:
-                next_state, reward, done = env.step(actions[action])
-                Q[state[0],state[1],action] += alpha*(
-                    reward + gamma * np.max(Q[next_state[0],next_state[1]]) - Q[state[0],state[1],action]
-                )
-                state = next_state
-                total_reward += reward
-                step+=1
-                print(f"\nreward: {reward}\n",f"Episode: {episode}\n",f"Step: {step}\n",f"state: {state}")
-                grid = env.grid
-                
-                
+            next_state, reward, done = env.step(actions[action])
+            buffer.push(state,action,reward,next_state,done)
+            total_reward += reward
+            step+=1
+            epsilon *= 0.995
+            epsilon = max(0, epsilon)
+            state = next_state
+            print(f"\nreward: {reward}\n",f"Episode: {episode}\n",f"Step: {step}\n",f"state: {state}")
+            grid = env.grid
+            
+        if step>MAX_STEP:
+                logger.log(episode, step, total_reward)
+                total_reward = 0
+                print("goal reached")
+                episode +=1
+                # epsilon *= 0.995
+                # epsilon = max(0.05, epsilon)
+                step = 0
+                grid = env.reset()
+                state = enc_flatten(env.grid)                
+            
         if done == True and reward==100:
                 logger.log(episode, step, total_reward)
                 total_reward = 0
                 print("goal reached")
                 episode +=1
-                epsilon *= 0.995
-                epsilon = max(0.05, epsilon)
+                # epsilon *= 0.995
+                # epsilon = max(0.05, epsilon)
                 step = 0
                 grid = env.reset()
+                state = enc_flatten(env.grid)
         elif done == True and reward==-100:
-                logger.log(episode, step, total_reward)
+                # logger.log(episode, step, total_reward)
                 total_reward = 0
                 print("Obstacle")
                 episode +=1
-                epsilon *= 0.995
-                epsilon = max(0.05, epsilon)
+                # epsilon *= 0.995
+                # epsilon = max(0.05, epsilon)
                 step = 0
                 grid = env.reset()
+                state = enc_flatten(env.grid)
+        if len(buffer) > 64:
+            batch = buffer.sample(64)
+            states,Actions,rewards,next_states,dones = zip(*batch)
+            
+            states = torch.stack(states)
+            Actions = torch.tensor(Actions)
+            rewards = torch.tensor(rewards, dtype=torch.float32)
+            next_states = torch.stack(next_states)
+            dones = torch.tensor(dones, dtype=torch.float32)
+            
+            q_values = dqn(states)
+            
+            current_q = q_values.gather(1, Actions.unsqueeze(1)).squeeze(1)     
+            
+            with torch.no_grad():
+                
+                next_q = dqn(next_states)      
+                max_next_q = next_q.max(dim=1)[0] 
+                target_q = rewards + gamma * max_next_q * (1-dones)
+            
+            loss = nn.MSELoss()(current_q , target_q)
+            optimizer.zero_grad()
+            loss.backward()
+            optimizer.step()
+            
+            
+            
         last_action = current_time
-                 
+              
+             
     screen.fill((30,30,30))
     for row in range(ROWS):
         for col in range(COLS):

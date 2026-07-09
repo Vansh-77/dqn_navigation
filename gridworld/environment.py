@@ -1,5 +1,6 @@
 from constants import *
 import random
+from utils import *
 
 
 class gridWorld():
@@ -7,12 +8,12 @@ class gridWorld():
         self.agent = [0,0]
         self.goal = [ROWS-1 , COLS-1]
         self.actions = ["UP","DOWN","RIGHT","LEFT"]
-        # self.grid = self.generate_grid()
-        self.grid = [row[:] for row in GRID]
+        self.grid = self.generate_grid()
+        # self.grid = [row[:] for row in GRID]
         
     def step(self , action):
         try:
-            reward = -1000
+            reward = -100
             done = False
             current = self.agent.copy()
             if action == self.actions[0] and self.agent[0]!=0 :
@@ -37,11 +38,11 @@ class gridWorld():
                 self.grid[self.agent[0]][self.agent[1]] = "A"  
         except Exception as e:
             print(e)
-        return tuple(self.agent) , reward , done
+        return enc_flatten(self.grid) , reward , done
     
     def reset(self):
-        # self.grid = self.generate_grid()
-        self.grid = [row[:] for row in GRID]
+        self.grid = self.generate_grid()
+        # self.grid = [row[:] for row in GRID]
         self.agent = [0,0]
         return self.grid
     
