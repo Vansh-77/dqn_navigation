@@ -48,7 +48,7 @@ actions = ["UP","DOWN","RIGHT","LEFT"]
 step = 0
 episode = 1
 MAX_STEP = 50
-action_delay = 100
+action_delay = 0
 last_action = pygame.time.get_ticks()
 while running:
     for event in pygame.event.get():
@@ -138,7 +138,7 @@ while running:
             
         if action is not None:
             next_state, reward, done = env.step(actions[action])
-            if step+1 > MAX_STEP : 
+            if step+1 > MAX_STEP: 
                 reward -=100
                 done = True
             buffer.push(state,action,reward,next_state,done)
@@ -156,7 +156,7 @@ while running:
                 total_reward = 0
                 print("goal reached")
                 episode +=1
-                epsilon *= 0.995
+                epsilon *= 0.998
                 epsilon = max(0.05, epsilon)
                 step = 0
                 state = env.reset() 
@@ -168,7 +168,7 @@ while running:
                 total_reward = 0
                 print("goal reached")
                 episode +=1
-                epsilon *= 0.995
+                epsilon *= 0.998
                 epsilon = max(0.05, epsilon)
                 step = 0
                 state = env.reset() 
@@ -179,7 +179,7 @@ while running:
                 total_reward = 0
                 print("Obstacle")
                 episode +=1
-                epsilon *= 0.995
+                epsilon *= 0.998
                 epsilon = max(0.05, epsilon)
                 step = 0
                 state = env.reset() 
@@ -189,7 +189,7 @@ while running:
         if train_step > 200:
             target_dqn.load_state_dict(dqn.state_dict())
             train_step = 0
-        if len(buffer) > 256:
+        if len(buffer) > 2000:
             batch = buffer.sample(64)
             states,Actions,rewards,next_states,dones = zip(*batch)
             
@@ -237,7 +237,7 @@ while running:
         
     pygame.display.flip()
     
-    clock.tick(360)
+    clock.tick(60)
 
 pygame.quit()
 torch.save(dqn.state_dict(), "gridworld_dqn.pt")

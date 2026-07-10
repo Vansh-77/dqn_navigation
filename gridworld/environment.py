@@ -1,6 +1,8 @@
 from constants import *
 import random
 from utils import *
+from collections import deque
+
 
 
 class gridWorld():
@@ -13,7 +15,7 @@ class gridWorld():
         
     def step(self , action):
         try:
-            reward = -100
+            reward = -6
             done = False
             current = self.agent.copy()
             if action == self.actions[0] and self.agent[0]!=0 :
@@ -32,8 +34,9 @@ class gridWorld():
                     reward = -1
                     done = False
                 elif self.grid[self.agent[0]][self.agent[1]] == "X":
+                    self.agent=current                   
                     reward = -5
-                    done = True
+                    done = False
                 self.grid[current[0]][current[1]] = "."
                 self.grid[self.agent[0]][self.agent[1]] = "A"  
         except Exception as e:
@@ -48,20 +51,58 @@ class gridWorld():
     
     def generate_grid(self):
         
-        grid = [["." for _ in range(COLS)] for _ in range(ROWS)]
+        while True:
+            grid = [["." for _ in range(COLS)] for _ in range(ROWS)]
 
-        grid[0][0] = "A"
-        grid[ROWS-1][COLS-1] = "G"
+            grid[0][0] = "A"
+            grid[ROWS-1][COLS-1] = "G"
 
-        # Place obstacles
-        num_obstacles = 6
+            # Place obstacles
+            num_obstacles = 6
+            while num_obstacles:
+                r = random.randint(0, ROWS - 1)
+                c = random.randint(0, COLS - 1)
 
-        while num_obstacles:
-            r = random.randint(0, ROWS-1)
-            c = random.randint(0, COLS-1)
+                if grid[r][c] == ".":
+                    grid[r][c] = "X"
+                    num_obstacles -= 1
 
-            if grid[r][c] == ".":
-                grid[r][c] = "X"
-                num_obstacles -= 1
+            # Check if a path exists
+            if self.bfs(grid):
+                return grid
 
-        return grid
+    def bfs(self, grid):
+
+        start = (0, 0)
+        goal = (ROWS - 1, COLS - 1)
+
+        q = deque([start])
+        visited = {start}
+
+        directions = [
+            (-1, 0),  # Up
+            (1, 0),   # Down
+            (0, -1),  # Left
+            (0, 1)    # Right
+        ]
+
+        while q:
+            r, c = q.popleft()
+
+            if (r, c) == goal:
+                return True
+
+            for dr, dc in directions:
+                nr = r + dr
+                nc = c + dc
+
+                if (
+                    0 <= nr < ROWS
+                    and 0 <= nc < COLS
+                    and (nr, nc) not in visited
+                    and grid[nr][nc] != "X"
+                ):
+                    visited.add((nr, nc))
+                    q.append((nr, nc))
+
+        return False

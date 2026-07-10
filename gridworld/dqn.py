@@ -10,7 +10,9 @@ class DQN(nn.Module):
             nn.ReLU(),
             nn.Linear(128 , 128),
             nn.ReLU(),
-            nn.Linear(128,4)  
+            nn.Linear(128,64),
+            nn.ReLU(),
+            nn.Linear(64,4)
         )
         
     def forward(self, x):
