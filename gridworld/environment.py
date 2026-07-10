@@ -32,7 +32,7 @@ class gridWorld():
                     reward = -1
                     done = False
                 elif self.grid[self.agent[0]][self.agent[1]] == "X":
-                    reward = -100
+                    reward = -5
                     done = True
                 self.grid[current[0]][current[1]] = "."
                 self.grid[self.agent[0]][self.agent[1]] = "A"  
@@ -44,7 +44,7 @@ class gridWorld():
         self.grid = self.generate_grid()
         # self.grid = [row[:] for row in GRID]
         self.agent = [0,0]
-        return self.grid
+        return enc_flatten(self.grid)
     
     def generate_grid(self):
         
