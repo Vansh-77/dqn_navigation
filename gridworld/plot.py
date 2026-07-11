@@ -19,6 +19,7 @@ class TrainingLogger:
         episodes = []
         steps = []
         rewards = []
+        
 
         with open(self.filename, "r") as f:
             reader = csv.DictReader(f)
@@ -27,6 +28,9 @@ class TrainingLogger:
                 episodes.append(int(row["Episode"]))
                 steps.append(int(row["Steps"]))
                 rewards.append(float(row["Total Reward"]))
+                
+        print("average reward: ",sum(rewards)/len(rewards))
+        print("average step: ",sum(steps)/len(steps))
 
         plt.figure(figsize=(10, 5))
         plt.plot(episodes, steps)

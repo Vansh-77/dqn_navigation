@@ -10,6 +10,8 @@ import torch.nn as nn
 from utils import *
 from replay import ReplayBuffer
 
+TRAIN = False
+
 pygame.init()
 
 screen = pygame.display.set_mode((WIDTH,HEIGHT))
@@ -23,21 +25,27 @@ logger = TrainingLogger()
 buffer = ReplayBuffer(100000)
 
 # Q = np.zeros((ROWS,COLS,4))
-
 epsilon = 0
+if TRAIN:
+    epsilon = 1
 # alpha = 0.1
 gamma = 0.99
 
 dqn = DQN()
 try:
     dqn.load_state_dict(torch.load("gridworld_dqn.pt"))
-    dqn.eval()
+    if TRAIN:
+        dqn.train()
+    else:
+        dqn.eval()
 except:
     print("no pt file found")
 target_dqn = DQN()
 target_dqn.load_state_dict(dqn.state_dict())
 target_dqn.eval()
-optimizer = torch.optim.Adam(dqn.parameters(),lr=0.0005)
+optimizer = None
+if TRAIN:
+    optimizer = torch.optim.Adam(dqn.parameters(), lr=0.0005)
 train_step = 0
 clock = pygame.time.Clock()
 running = True
@@ -48,7 +56,7 @@ actions = ["UP","DOWN","RIGHT","LEFT"]
 step = 0
 episode = 1
 MAX_STEP = 50
-action_delay = 60
+action_delay = 0
 success = 0 
 last_action = pygame.time.get_ticks()
 while running:
@@ -142,7 +150,8 @@ while running:
             if step+1 > MAX_STEP: 
                 reward -= 30
                 done = True
-            buffer.push(state,action,reward,next_state,done)
+            if TRAIN:
+                buffer.push(state,action,reward,next_state,done)
             total_reward += reward
             step+=1
             train_step+=1
@@ -157,8 +166,9 @@ while running:
                 total_reward = 0
                 print("timeout")
                 episode +=1
-                epsilon *= 0.996
-                epsilon = max(0.0, epsilon)
+                if TRAIN:
+                    epsilon *= 0.996
+                    epsilon = max(0.05, epsilon)
                 step = 0
                 state = env.reset() 
                 grid = env.grid
@@ -170,28 +180,30 @@ while running:
                 total_reward = 0
                 print("goal reached")
                 episode +=1
-                epsilon *= 0.996
-                epsilon = max(0.0, epsilon)
+                if TRAIN:
+                    epsilon *= 0.996
+                    epsilon = max(0.05, epsilon)
                 step = 0
                 state = env.reset() 
                 grid = env.grid
                 
-        elif done == True and reward==-5:
-                logger.log(episode, step, total_reward)
-                total_reward = 0
-                print("Obstacle")
-                episode +=1
-                epsilon *= 0.996
-                epsilon = max(0.0, epsilon)
-                step = 0
-                state = env.reset() 
-                grid = env.grid
+        # elif done == True and reward==-5:
+        #         logger.log(episode, step, total_reward)
+        #         total_reward = 0
+        #         print("Obstacle")
+                
+        #         episode +=1
+        #         epsilon *= 0.996
+        #         epsilon = max(0.0, epsilon)
+        #         step = 0
+        #         state = env.reset() 
+        #         grid = env.grid
                 
                 
-        if train_step >= 1000:
+        if TRAIN and train_step >= 1000:
             target_dqn.load_state_dict(dqn.state_dict())
             train_step = 0
-        if len(buffer) > 1000:
+        if TRAIN and len(buffer) > 1000:
             batch = buffer.sample(64)
             states,Actions,rewards,next_states,dones = zip(*batch)
 
@@ -221,8 +233,10 @@ while running:
               print("\n","loss: ",loss.item())
               print("success :",success)
               print("total episodes: ",episode)
-              print("success rate: ",success/episode)
-              
+              print("success rate: ",success/episode)            
+                  
+        if not TRAIN and episode > 1000:
+           running = False    
     
         last_action = current_time
               
@@ -248,7 +262,9 @@ while running:
     clock.tick(60)
 
 pygame.quit()
-torch.save(dqn.state_dict(), "gridworld_dqn.pt")
+if TRAIN:
+    torch.save(dqn.state_dict(), "gridworld_dqn.pt")
+print(f"Success Rate: {100*success/episode:.2f}%")
 logger.plot()
     
     
