@@ -28,16 +28,16 @@ class gridWorld():
                 self.agent[1] -= 1
             if current != self.agent:
                 if self.grid[self.agent[0]][self.agent[1]] == "G":
-                    reward = 50
+                    reward = 60
                     done = True
                 elif self.grid[self.agent[0]][self.agent[1]] == ".":
                     old_dist = abs(current[0] - self.goal[0]) + abs(current[1] - self.goal[1])
                     new_dist = abs(self.agent[0] - self.goal[0]) + abs(self.agent[1] - self.goal[1])
                     reward = -0.1
                     if new_dist < old_dist:
-                        reward += 0.2
+                        reward += 0.4
                     elif new_dist > old_dist:
-                        reward -= 0.2
+                        reward -= 0.3
                     done = False
                 elif self.grid[self.agent[0]][self.agent[1]] == "X":
                     self.agent=current                   

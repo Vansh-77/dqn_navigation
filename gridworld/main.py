@@ -164,7 +164,7 @@ while running:
                 grid = env.grid
                               
             
-        elif done == True and reward==50:
+        elif done == True and reward==60:
                 success +=1
                 logger.log(episode, step, total_reward)
                 total_reward = 0
@@ -206,10 +206,10 @@ while running:
             current_q = q_values.gather(1, Actions.unsqueeze(1)).squeeze(1)     
             
             with torch.no_grad():
-                
-                next_q = target_dqn(next_states)      
-                max_next_q = next_q.max(dim=1)[0] 
-                target_q = rewards + gamma * max_next_q * (1-dones)
+                best_action = dqn(next_states).argmax(1)
+                next_q = target_dqn(next_states).gather(1,best_action.unsqueeze(1)).squeeze(1)   
+                # max_next_q = next_q.max(dim=1)[0] 
+                target_q = rewards + gamma * next_q * (1-dones)
             
             loss = nn.SmoothL1Loss()(current_q , target_q)
             optimizer.zero_grad()
