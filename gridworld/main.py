@@ -20,7 +20,7 @@ env = gridWorld()
 state = env.reset()
 grid = env.grid
 logger = TrainingLogger()
-buffer = ReplayBuffer(10000)
+buffer = ReplayBuffer(100000)
 
 # Q = np.zeros((ROWS,COLS,4))
 
@@ -37,7 +37,7 @@ except:
 target_dqn = DQN()
 target_dqn.load_state_dict(dqn.state_dict())
 target_dqn.eval()
-optimizer = torch.optim.Adam(dqn.parameters(),lr=0.001)
+optimizer = torch.optim.Adam(dqn.parameters(),lr=0.0005)
 train_step = 0
 clock = pygame.time.Clock()
 running = True
@@ -49,6 +49,7 @@ step = 0
 episode = 1
 MAX_STEP = 50
 action_delay = 0
+success = 0 
 last_action = pygame.time.get_ticks()
 while running:
     for event in pygame.event.get():
@@ -139,7 +140,7 @@ while running:
         if action is not None:
             next_state, reward, done = env.step(actions[action])
             if step+1 > MAX_STEP: 
-                reward -=100
+                reward -=30
                 done = True
             buffer.push(state,action,reward,next_state,done)
             total_reward += reward
@@ -148,47 +149,48 @@ while running:
             # epsilon *= 0.995
             # epsilon = max(0, epsilon)
             state = next_state
-            print(f"\nreward: {reward}\n",f"Episode: {episode}\n",f"Step: {step}\n",f"state: {state}")
+            # print(f"\nreward: {reward}\n",f"Episode: {episode}\n",f"Step: {step}\n",f"state: {state}")
             grid = env.grid
             
         if step>MAX_STEP:
-                # logger.log(episode, step, total_reward)
+                logger.log(episode, step, total_reward)
                 total_reward = 0
-                print("goal reached")
+                print("timeout")
                 episode +=1
-                epsilon *= 0.998
-                epsilon = max(0.05, epsilon)
+                epsilon *= 0.996
+                epsilon = max(0.0, epsilon)
                 step = 0
                 state = env.reset() 
                 grid = env.grid
                               
             
-        if done == True and reward==100:
+        elif done == True and reward==50:
+                success +=1
                 logger.log(episode, step, total_reward)
                 total_reward = 0
                 print("goal reached")
                 episode +=1
-                epsilon *= 0.998
-                epsilon = max(0.05, epsilon)
+                epsilon *= 0.996
+                epsilon = max(0.0, epsilon)
                 step = 0
                 state = env.reset() 
                 grid = env.grid
                 
         elif done == True and reward==-5:
-                # logger.log(episode, step, total_reward)
+                logger.log(episode, step, total_reward)
                 total_reward = 0
                 print("Obstacle")
                 episode +=1
-                epsilon *= 0.998
-                epsilon = max(0.05, epsilon)
+                epsilon *= 0.996
+                epsilon = max(0.0, epsilon)
                 step = 0
                 state = env.reset() 
                 grid = env.grid
                 
                 
-        if train_step > 200:
+        if train_step % 1000 == 0:
             target_dqn.load_state_dict(dqn.state_dict())
-            train_step = 0
+            train_step = 1
         if len(buffer) > 2000:
             batch = buffer.sample(64)
             states,Actions,rewards,next_states,dones = zip(*batch)
@@ -212,10 +214,16 @@ while running:
             loss = nn.SmoothL1Loss()(current_q , target_q)
             optimizer.zero_grad()
             loss.backward()
+            torch.nn.utils.clip_grad_norm_(dqn.parameters(), 1.0)
             optimizer.step()
             
-            
-            
+            if train_step % 100 == 0:
+              print("\n","loss: ",loss.item())
+              print("success :",success)
+              print("total episodes: ",episode)
+              print("success rate: ",success/episode)
+              
+    
         last_action = current_time
               
              
