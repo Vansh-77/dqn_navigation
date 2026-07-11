@@ -13,4 +13,4 @@ def enc_flatten(g):
                 grid[row][col]=-1
             elif grid[row][col]=="G":
                 grid[row][col]=2
-    return torch.tensor(grid, dtype=torch.float32).flatten()
+    return torch.tensor(grid, dtype=torch.float32).unsqueeze(0).unsqueeze(0)

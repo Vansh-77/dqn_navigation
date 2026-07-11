@@ -15,7 +15,7 @@ class gridWorld():
         
     def step(self , action):
         try:
-            reward = -6
+            reward = -0.5
             done = False
             current = self.agent.copy()
             if action == self.actions[0] and self.agent[0]!=0 :
@@ -28,7 +28,7 @@ class gridWorld():
                 self.agent[1] -= 1
             if current != self.agent:
                 if self.grid[self.agent[0]][self.agent[1]] == "G":
-                    reward = 60
+                    reward = 50
                     done = True
                 elif self.grid[self.agent[0]][self.agent[1]] == ".":
                     old_dist = abs(current[0] - self.goal[0]) + abs(current[1] - self.goal[1])
@@ -37,11 +37,11 @@ class gridWorld():
                     if new_dist < old_dist:
                         reward += 0.4
                     elif new_dist > old_dist:
-                        reward -= 0.3
+                        reward -= 0.4
                     done = False
                 elif self.grid[self.agent[0]][self.agent[1]] == "X":
                     self.agent=current                   
-                    reward = -5
+                    reward = -1
                     done = False
                 self.grid[current[0]][current[1]] = "."
                 self.grid[self.agent[0]][self.agent[1]] = "A"  

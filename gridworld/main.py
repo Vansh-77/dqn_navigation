@@ -24,7 +24,7 @@ buffer = ReplayBuffer(100000)
 
 # Q = np.zeros((ROWS,COLS,4))
 
-epsilon = 1
+epsilon = 0
 # alpha = 0.1
 gamma = 0.99
 
@@ -48,7 +48,7 @@ actions = ["UP","DOWN","RIGHT","LEFT"]
 step = 0
 episode = 1
 MAX_STEP = 50
-action_delay = 0
+action_delay = 60
 success = 0 
 last_action = pygame.time.get_ticks()
 while running:
@@ -134,13 +134,13 @@ while running:
         else:
             with torch.no_grad():
                 output = dqn(state)
-                _ , action = torch.max(output,0)
+                _ , action = torch.max(output.squeeze(0),0)
                 action = int(action.item())
             
         if action is not None:
             next_state, reward, done = env.step(actions[action])
             if step+1 > MAX_STEP: 
-                reward -=30
+                reward -= 30
                 done = True
             buffer.push(state,action,reward,next_state,done)
             total_reward += reward
@@ -164,7 +164,7 @@ while running:
                 grid = env.grid
                               
             
-        elif done == True and reward==60:
+        elif done == True and reward==50:
                 success +=1
                 logger.log(episode, step, total_reward)
                 total_reward = 0
@@ -188,17 +188,17 @@ while running:
                 grid = env.grid
                 
                 
-        if train_step % 1000 == 0:
+        if train_step >= 1000:
             target_dqn.load_state_dict(dqn.state_dict())
-            train_step = 1
-        if len(buffer) > 2000:
+            train_step = 0
+        if len(buffer) > 1000:
             batch = buffer.sample(64)
             states,Actions,rewards,next_states,dones = zip(*batch)
-            
-            states = torch.stack(states)
+
+            states = torch.stack(states).squeeze(1)
             Actions = torch.tensor(Actions)
             rewards = torch.tensor(rewards, dtype=torch.float32)
-            next_states = torch.stack(next_states)
+            next_states = torch.stack(next_states).squeeze(1)
             dones = torch.tensor(dones, dtype=torch.float32)
             
             q_values = dqn(states)
@@ -217,7 +217,7 @@ while running:
             torch.nn.utils.clip_grad_norm_(dqn.parameters(), 1.0)
             optimizer.step()
             
-            if train_step % 100 == 0:
+            if train_step%100 == 1:
               print("\n","loss: ",loss.item())
               print("success :",success)
               print("total episodes: ",episode)
